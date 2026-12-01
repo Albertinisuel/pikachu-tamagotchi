@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="147 119 42 46" width="42" height="46">
+<path id="Vector_675" d="M168 161C176.837 161 184 154.732 184 147C184 139.268 176.837 133 168 133C159.163 133 152 139.268 152 147C152 154.732 159.163 161 168 161Z" fill="url(#paint16_radial_0_7)"/>
+<path id="Vector_676" d="M167 135C166.333 130.333 168 126.667 172 124" stroke-width="2" stroke="#684329"/>
+<path id="Vector_677" d="M170 132C176 125.333 181.667 123.667 187 127C182.333 131.667 176.667 133.333 170 132Z" fill="#52834C"/>
+<defs><radialGradient id="paint16_radial_0_7" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(163.2 141.12) scale(24.32 21.28)">
+<stop stop-color="#FF9872"/>
+<stop offset="0.5" stop-color="#EC5B3B"/>
+<stop offset="1" stop-color="#AD3F2E"/>
+</radialGradient></defs></svg>
