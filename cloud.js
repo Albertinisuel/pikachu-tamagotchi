@@ -6,12 +6,37 @@ let client, account, sessionVersion = 0, busy = false, syncFailed = false;
 let catalog = [], chosenSpecies = "pikachu";
 const activeSpecies = () => catalog.find(hero => hero.id === (pet?.species || chosenSpecies));
 
+const miniApp = window.Telegram?.WebApp;
+const miniData = miniApp?.initData;
+let loginPending = false;
+let loginError = "";
+
+async function exchangeTelegram(credentials) {
+  loginPending = true;
+  loginError = "";
+  render();
+  try {
+    const { data, error } = await client.functions.invoke("telegram-auth", {body: credentials});
+    if (error || !data?.token_hash) throw Error();
+    const result = await client.auth.verifyOtp({token_hash: data.token_hash, type: "email"});
+    if (result.error) throw result.error;
+  } catch {
+    loginError = "Не удалось подтвердить вход. Попробуй ещё раз.";
+  } finally {
+    loginPending = false;
+    render();
+  }
+}
+
 function cloudLogin() {
-  if (!client) return cannotCare("Проверь URL и publishable key в config.js.");
-  client.auth.signInWithOAuth({provider: "custom:telegram", options: {
-    redirectTo: location.origin + location.pathname
-  }}).then(({error}) => { if (error) cannotCare("Не удалось начать вход через Telegram."); })
-    .catch(() => cannotCare("Нет связи с сервером входа."));
+  if (!client || loginPending) return;
+  if (miniData) return exchangeTelegram({initData: miniData});
+  const login = window.Telegram?.Login;
+  if (!login) return cannotCare("Не удалось загрузить Telegram Login. Обнови страницу.");
+  login.auth({client_id: window.petConfig.telegramBotId, lang: "ru", scope: ["profile"]}, result => {
+    if (result?.id_token) exchangeTelegram({idToken: result.id_token});
+    else cannotCare("Telegram не подтвердил вход. Попробуй ещё раз.");
+  });
 }
 
 async function cloudLogout() {
@@ -70,7 +95,21 @@ function startCloud() {
   try {
     if (!window.petConfig.publishableKey.startsWith("sb_publishable_")) throw Error();
     client = window.supabase.createClient(window.petConfig.url, window.petConfig.publishableKey, {auth:{flowType:"pkce"}});
+    if (miniData) { miniApp.ready(); miniApp.expand(); }
     client.auth.onAuthStateChange((event,session) => {
+      const telegramId = session?.user?.app_metadata?.telegram_id;
+      const wrongUser = session && (!telegramId || (miniData && String(miniApp.initDataUnsafe?.user?.id) !== String(telegramId)));
+      if (wrongUser || (miniData && !session && event === "INITIAL_SESSION")) {
+        account = null;
+        pet = null;
+        ++sessionVersion;
+        navigate("login");
+        setTimeout(async () => {
+          if (wrongUser) await client.auth.signOut({scope:"local"});
+          if (miniData) cloudLogin();
+        }, 0);
+        return;
+      }
       const id = session?.user?.id || null;
       if (account === id) return;
       account = id;

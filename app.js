@@ -414,10 +414,12 @@ function render() {
     case "login":
       status.textContent = "Твой виртуальный питомец";
       if (cloudEnabled) {
-        if (account) {
+        if (loginPending || (miniData && !account && !loginError)) {
+          bubble("Входим через Telegram…");
+        } else if (account) {
           bubble("Загружаем твоего питомца…");
         } else {
-          bubble("Войди, чтобы поселить питомца или продолжить игру.");
+          bubble(loginError || "Войди, чтобы поселить питомца или продолжить игру.");
           action("Войти через Telegram", cloudLogin);
         }
         break;
